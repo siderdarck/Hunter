@@ -2,19 +2,102 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>Hunter</title>
-<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
 <style>
-body { margin:0; background:#0a0a12; color:#e8e4f0; font-family:sans-serif; text-align:center; }
-h1 { letter-spacing:5px; margin:18px 0 4px; }
-p { color:#9a93b8; margin:0 0 10px; }
-model-viewer { width:100%; height:78vh; }
+body { margin:0; overflow:hidden; background:#0a0a12; font-family:sans-serif; }
+#ui { position:fixed; top:10px; width:100%; text-align:center; color:#e8e4f0; letter-spacing:5px; z-index:2; }
+#controls { position:fixed; bottom:24px; width:100%; display:flex; justify-content:center; gap:14px; z-index:2; }
+button { width:72px; height:72px; border-radius:50%; border:1px solid #6b6390; background:rgba(20,18,36,.75); color:#fff; font-size:28px; }
+button:active { background:#3a3464; }
 </style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
 </head>
 <body>
-<h1>CAZADOR</h1>
-<p>Arrastra para girarlo</p>
-<model-viewer src="imageto3d-textured-model%20(1).glb" camera-controls auto-rotate shadow-intensity="1"></model-viewer>
+<div id="ui"><h2>HUNTER</h2></div>
+<div id="controls">
+<button id="left">◀</button>
+<button id="forward">▲</button>
+<button id="right">▶</button>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0a12);
+scene.fog = new THREE.Fog(0x0a0a12, 8, 30);
+
+const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.1, 100);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0x8888bb, 1.2));
+const moon = new THREE.DirectionalLight(0xcfd4ff, 2.2);
+moon.position.set(4, 8, 3);
+scene.add(moon);
+
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(30, 48),
+  new THREE.MeshStandardMaterial({color:0x17152a})
+);
+ground.rotation.x = -Math.PI/2;
+scene.add(ground);
+
+const grid = new THREE.GridHelper(60, 60, 0x4a4370, 0x262244);
+grid.position.y = 0.01;
+scene.add(grid);
+
+let hunter = null;
+let angle = 0;
+const keys = {};
+
+new GLTFLoader().load('imageto3d-textured-model%20(1).glb', (gltf) => {
+  hunter = gltf.scene;
+  const box = new THREE.Box3().setFromObject(hunter);
+  const size = box.getSize(new THREE.Vector3());
+  const scale = 1.8 / size.y;
+  hunter.scale.setScalar(scale);
+  const center = box.getCenter(new THREE.Vector3());
+  hunter.position.set(-center.x*scale, -box.min.y*scale, -center.z*scale);
+  const wrapper = new THREE.Group();
+  wrapper.add(hunter);
+  hunter = wrapper;
+  scene.add(hunter);
+});
+
+function hold(id, key) {
+  const el = document.getElementById(id);
+  el.addEventListener('pointerdown', e => { e.preventDefault(); keys[key] = true; });
+  el.addEventListener('pointerup', () => keys[key] = false);
+  el.addEventListener('pointerleave', () => keys[key] = false);
+}
+hold('left','left'); hold('right','right'); hold('forward','forward');
+
+addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+function animate() {
+  requestAnimationFrame(animate);
+  if (hunter) {
+    if (keys.left || keys.a) angle += 0.035;
+    if (keys.right || keys.d) angle -= 0.035;
+    hunter.rotation.y = angle;
+    if (keys.forward || keys.w) {
+      hunter.position.x += Math.sin(angle) * 0.045;
+      hunter.position.z += Math.cos(angle) * 0.045;
+    }
+    const camX = hunter.position.x - Math.sin(angle) * 4.2;
+    const camZ = hunter.position.z - Math.cos(angle) * 4.2;
+    camera.position.lerp(new THREE.Vector3(camX, 2.1, camZ), 0.08);
+    camera.lookAt(hunter.position.x, 1.1, hunter.position.z);
+  }
+  renderer.render(scene, camera);
+}
+animate();
+</script>
 </body>
 </html>
