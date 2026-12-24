@@ -2,102 +2,202 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hunter</title>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
 <style>
-body { margin:0; overflow:hidden; background:#0a0a12; font-family:sans-serif; }
-#ui { position:fixed; top:10px; width:100%; text-align:center; color:#e8e4f0; letter-spacing:5px; z-index:2; }
-#controls { position:fixed; bottom:24px; width:100%; display:flex; justify-content:center; gap:14px; z-index:2; }
-button { width:72px; height:72px; border-radius:50%; border:1px solid #6b6390; background:rgba(20,18,36,.75); color:#fff; font-size:28px; }
-button:active { background:#3a3464; }
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at top,#1d1838,#070714 65%);color:#fff;font-family:Arial;text-align:center;padding:16px 12px 40px}
+h1{letter-spacing:6px;margin:6px 0 2px}
+.liga{color:#c9bfff;letter-spacing:3px;font-size:13px}
+#maniqui{width:100%;height:380px;filter:grayscale(1) brightness(1.55) contrast(.92);--poster-color:transparent}
+.barra{height:24px;background:#111;border:2px solid #7a5cff;border-radius:20px;overflow:hidden;margin:8px 4px}
+#xpBarra{height:100%;width:0%;background:linear-gradient(90deg,#7a5cff,#00c8ff);transition:width .5s}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:14px 0}
+.stat{background:#17142c;border:1px solid #7a5cff88;border-radius:16px;padding:12px;font-size:14px}
+.stat b{display:block;font-size:24px;margin-top:4px}
+button.mision{width:100%;margin:8px 0;display:flex;justify-content:space-between;align-items:center;background:#1b1736;color:#fff;border:2px solid #7a5cff;border-radius:18px;padding:16px;font-size:16px;text-align:left}
+button.mision:disabled{opacity:.5;border-color:#2eff8b}
+small{color:#aaa}
+#quest{position:fixed;inset:0;background:rgba(3,6,20,.45);display:none;align-items:center;justify-content:center;z-index:98}
+.ventanaSAO{width:86%;max-width:360px;background:rgba(245,248,252,.92);color:#3a4452;border-radius:6px;overflow:hidden;box-shadow:0 0 35px #00c8ff66;animation:ventana .35s ease-out;text-align:left}
+@keyframes ventana{0%{opacity:0;transform:scale(.85) translateY(18px)}100%{opacity:1;transform:scale(1)}}
+.ventanaSAO .cabecera{background:linear-gradient(90deg,#5b6b7d,#8fa3b8);color:#fff;padding:12px 16px;letter-spacing:4px;font-weight:bold;font-size:17px}
+.ventanaSAO .cuerpo{padding:16px}
+.ventanaSAO .nombre{font-size:18px;font-weight:bold;margin-bottom:12px;color:#2c3542}
+.fila{display:flex;justify-content:space-between;padding:9px 4px;border-bottom:1px solid #c8d2de;font-size:16px}
+.fila b{color:#0a7fd4}
+.ventanaSAO button{width:100%;margin-top:16px;padding:13px;border:none;border-radius:24px;background:linear-gradient(90deg,#0a9be0,#37c6ff);color:#fff;font-size:16px;letter-spacing:3px;font-weight:bold}
+#levelUp{position:fixed;inset:0;background:rgba(3,6,20,.55);display:none;align-items:center;justify-content:center;flex-direction:column;z-index:99;overflow:hidden}
+.anillo{position:absolute;left:50%;top:50%;border-radius:50%;border:3px solid #ffe9a8;box-shadow:0 0 25px #ffcf5c;transform:translate(-50%,-50%)}
+.anillo1{width:280px;height:280px;border-style:dashed;animation:girar 3s linear infinite}
+.anillo2{width:360px;height:360px;border-width:2px;opacity:.7;animation:girarR 4s linear infinite}
+.anillo3{width:200px;height:200px;border-width:2px;animation:girar 2.2s linear infinite}
+@keyframes girar{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes girarR{from{transform:translate(-50%,-50%) rotate(360deg)}to{transform:translate(-50%,-50%) rotate(0)}}
+.rayo{position:absolute;bottom:0;width:5px;height:100%;background:linear-gradient(to top,transparent,#ffe9a8,transparent);animation:rayo 1.6s ease-out forwards}
+@keyframes rayo{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+#levelUp h1{position:relative;font-size:44px;letter-spacing:12px;text-shadow:0 0 18px #ffcf5c,0 0 45px #ffcf5c}
+#levelUp p{position:relative;font-size:21px;letter-spacing:5px;color:#ffe9a8}
+.particula{position:fixed;bottom:-10px;width:6px;height:6px;border-radius:50%;background:#ffe9a8;box-shadow:0 0 12px #ffcf5c;z-index:100;animation:subir 2.4s ease-out forwards}
+@keyframes subir{to{transform:translateY(-105vh);opacity:0}}
 </style>
-<script type="importmap">
-{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
-</script>
 </head>
 <body>
-<div id="ui"><h2>HUNTER</h2></div>
-<div id="controls">
-<button id="left">◀</button>
-<button id="forward">▲</button>
-<button id="right">▶</button>
+
+<div id="quest"><div class="ventanaSAO">
+<div class="cabecera">◆ QUEST CLEAR</div>
+<div class="cuerpo">
+<div class="nombre" id="questNombre"></div>
+<div class="fila"><span>EXP</span><b id="questXP"></b></div>
+<div class="fila"><span id="questStatNombre"></span><b>+1</b></div>
+<div class="fila"><span>Nivel actual</span><b id="questNivel"></b></div>
+<button onclick="cerrarQuest()">OK</button>
+</div></div></div>
+
+<div id="levelUp">
+<div class="anillo anillo1"></div><div class="anillo anillo2"></div><div class="anillo anillo3"></div>
+<h1>LEVEL UP</h1><p>NIVEL <span id="nuevoNivel"></span></p>
 </div>
-<script type="module">
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0a0a12);
-scene.fog = new THREE.Fog(0x0a0a12, 8, 30);
+<h1>HUNTER</h1>
+<div class="liga"><span id="liga"></span> · NIVEL <span id="nivel">1</span></div>
 
-const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.1, 100);
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth, innerHeight);
-document.body.appendChild(renderer.domElement);
+<model-viewer id="maniqui"
+  src="athletic-male-base-mesh.glb"
+  alt="Maniquí atlético"
+  auto-rotate
+  rotation-per-second="18deg"
+  camera-controls
+  disable-zoom
+  disable-pan
+  camera-orbit="0deg 82deg 105%"
+  min-camera-orbit="auto 55deg auto"
+  max-camera-orbit="auto 95deg auto"
+  shadow-intensity="0"
+  exposure="1.15">
+</model-viewer>
 
-scene.add(new THREE.AmbientLight(0x8888bb, 1.2));
-const moon = new THREE.DirectionalLight(0xcfd4ff, 2.2);
-moon.position.set(4, 8, 3);
-scene.add(moon);
+<div style="text-align:left;font-weight:bold">XP <span style="float:right"><span id="xp">0</span> / <span id="xpMax">100</span></span></div>
+<div class="barra"><div id="xpBarra"></div></div>
 
-const ground = new THREE.Mesh(
-  new THREE.CircleGeometry(30, 48),
-  new THREE.MeshStandardMaterial({color:0x17152a})
-);
-ground.rotation.x = -Math.PI/2;
-scene.add(ground);
+<div class="stats">
+<div class="stat">💪 FUERZA<b id="fuerza">1</b></div>
+<div class="stat">🧠 INTELIGENCIA<b id="inteligencia">1</b></div>
+<div class="stat">⚡ RESISTENCIA<b id="resistencia">1</b></div>
+</div>
 
-const grid = new THREE.GridHelper(60, 60, 0x4a4370, 0x262244);
-grid.position.y = 0.01;
-scene.add(grid);
+<h2>📜 Misiones de hoy</h2>
+<div id="lista"></div>
+<p><small>Las diarias se reinician mañana · El gym, cada lunes</small></p>
 
-let hunter = null;
-let angle = 0;
-const keys = {};
+<script>
+let hoy = new Date().toDateString();
+let lunes = new Date();
+lunes.setDate(lunes.getDate() - ((lunes.getDay()+6)%7));
+let semana = lunes.toDateString();
 
-new GLTFLoader().load('imageto3d-textured-model%20(1).glb', (gltf) => {
-  hunter = gltf.scene;
-  const box = new THREE.Box3().setFromObject(hunter);
-  const size = box.getSize(new THREE.Vector3());
-  const scale = 1.8 / size.y;
-  hunter.scale.setScalar(scale);
-  const center = box.getCenter(new THREE.Vector3());
-  hunter.position.set(-center.x*scale, -box.min.y*scale, -center.z*scale);
-  const wrapper = new THREE.Group();
-  wrapper.add(hunter);
-  hunter = wrapper;
-  scene.add(hunter);
-});
+let d = JSON.parse(localStorage.hunterApp || '{"nivel":1,"xp":0,"fuerza":1,"inteligencia":1,"resistencia":1,"hechas":[],"dia":"","gym":0,"semana":"","gymHoy":false}');
+if (d.inteligencia === undefined) d.inteligencia = d.mente || 1;
+if (d.resistencia === undefined) d.resistencia = d.energia || 1;
+if (d.dia !== hoy) { d.hechas=[]; d.dia=hoy; d.gymHoy=false; }
+if (d.semana !== semana) { d.gym=0; d.semana=semana; }
 
-function hold(id, key) {
-  const el = document.getElementById(id);
-  el.addEventListener('pointerdown', e => { e.preventDefault(); keys[key] = true; });
-  el.addEventListener('pointerup', () => keys[key] = false);
-  el.addEventListener('pointerleave', () => keys[key] = false);
+let misiones = [
+  {nombre:"📚 Leer 5 páginas", stat:"inteligencia", xp:20},
+  {nombre:"🦉 1 lección de Duolingo", stat:"inteligencia", xp:20},
+  {nombre:"🚶 Caminar 10.000 pasos", stat:"resistencia", xp:40}
+];
+let nivelPendiente = false;
+let xpMaxEl = document.getElementById("xpMax");
+
+function xpMax(){ return d.nivel*100; }
+function liga(){
+  if(d.nivel>=180) return "👑 LEYENDA";
+  if(d.nivel>=130) return "💎 DIAMANTE";
+  if(d.nivel>=90) return "🥇 ORO";
+  if(d.nivel>=50) return "🥈 PLATA";
+  if(d.nivel>=20) return "🥉 BRONCE";
+  return "🌱 PRINCIPIANTE";
 }
-hold('left','left'); hold('right','right'); hold('forward','forward');
-
-addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
-addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
-
-function animate() {
-  requestAnimationFrame(animate);
-  if (hunter) {
-    if (keys.left || keys.a) angle += 0.035;
-    if (keys.right || keys.d) angle -= 0.035;
-    hunter.rotation.y = angle;
-    if (keys.forward || keys.w) {
-      hunter.position.x += Math.sin(angle) * 0.045;
-      hunter.position.z += Math.cos(angle) * 0.045;
-    }
-    const camX = hunter.position.x - Math.sin(angle) * 4.2;
-    const camZ = hunter.position.z - Math.cos(angle) * 4.2;
-    camera.position.lerp(new THREE.Vector3(camX, 2.1, camZ), 0.08);
-    camera.lookAt(hunter.position.x, 1.1, hunter.position.z);
+function sonido(notas){
+  try{
+    let ctx = new (window.AudioContext||window.webkitAudioContext)();
+    notas.forEach((f,i)=>{
+      [1,2,3].forEach((mult,j)=>{
+        let o=ctx.createOscillator(), g=ctx.createGain();
+        o.frequency.value=f*mult; o.type="sine";
+        let t=ctx.currentTime+i*.11;
+        g.gain.setValueAtTime(.16/(j+1),t);
+        g.gain.exponentialRampToValueAtTime(.001,t+1.1);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t); o.stop(t+1.1);
+      });
+    });
+  }catch(e){}
+}
+function completar(nombre,xp,stat){
+  d.xp+=xp; d[stat]++; nivelPendiente=false;
+  while(d.xp>=xpMax()){ d.xp-=xpMax(); d.nivel++; nivelPendiente=true; }
+  guardar();
+  questNombre.textContent=nombre;
+  questXP.textContent="+"+xp;
+  questStatNombre.textContent=stat.toUpperCase();
+  questNivel.textContent="Lv. "+d.nivel;
+  document.getElementById("quest").style.display="flex";
+  sonido([1319,1760]);
+  if(navigator.vibrate) navigator.vibrate(60);
+}
+function cerrarQuest(){
+  document.getElementById("quest").style.display="none";
+  sonido([880]);
+  if(nivelPendiente){ nivelPendiente=false; subirNivel(); }
+}
+function subirNivel(){
+  nuevoNivel.textContent=d.nivel;
+  let p=document.getElementById("levelUp");
+  p.style.display="flex";
+  if(navigator.vibrate) navigator.vibrate([80,50,80,50,250]);
+  sonido([784,988,1175,1568,2093]);
+  for(let i=0;i<14;i++){
+    let r=document.createElement("div"); r.className="rayo";
+    r.style.left=(8+Math.random()*84)+"vw";
+    r.style.animationDelay=(Math.random()*.5)+"s";
+    p.appendChild(r); setTimeout(()=>r.remove(),2400);
   }
-  renderer.render(scene, camera);
+  for(let i=0;i<60;i++){
+    let c=document.createElement("div"); c.className="particula";
+    c.style.left=Math.random()*100+"vw";
+    c.style.animationDelay=(Math.random()*.8)+"s";
+    document.body.appendChild(c); setTimeout(()=>c.remove(),3400);
+  }
+  setTimeout(()=>p.style.display="none",3000);
 }
-animate();
+function guardar(){ localStorage.hunterApp=JSON.stringify(d); pintar(); }
+function pintar(){
+  nivel.textContent=d.nivel;
+  document.getElementById("liga").textContent=liga();
+  xp.textContent=d.xp; xpMaxEl.textContent=xpMax();
+  xpBarra.style.width=(d.xp/xpMax()*100)+"%";
+  fuerza.textContent=d.fuerza;
+  inteligencia.textContent=d.inteligencia;
+  resistencia.textContent=d.resistencia;
+  lista.innerHTML="";
+  misiones.forEach((m,i)=>{
+    let hecha=d.hechas.includes(i);
+    let b=document.createElement("button");
+    b.className="mision"; b.disabled=hecha;
+    b.innerHTML="<span>"+m.nombre+"<br><small>+"+m.xp+" XP · +1 "+m.stat+"</small></span><span>"+(hecha?"✅":"⬜")+"</span>";
+    b.onclick=()=>{ d.hechas.push(i); completar(m.nombre,m.xp,m.stat); };
+    lista.appendChild(b);
+  });
+  let g=document.createElement("button");
+  g.className="mision"; g.disabled=d.gymHoy||d.gym>=5;
+  g.innerHTML="<span>🏋️ Ir al gym ("+d.gym+"/5 esta semana)<br><small>"+(d.gym>=5?"😴 Semana completada, a descansar":"+50 XP · +1 fuerza")+"</small></span><span>"+((d.gymHoy||d.gym>=5)?"✅":"⬜")+"</span>";
+  g.onclick=()=>{ d.gym++; d.gymHoy=true; completar("🏋️ Ir al gym ("+d.gym+"/5)",50,"fuerza"); };
+  lista.appendChild(g);
+}
+guardar();
 </script>
 </body>
 </html>
